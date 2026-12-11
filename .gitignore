@@ -1,2 +1,4 @@
 implementation/unit_test/build/
 implementation/unit_test/build-sanitize/
+implementation/unit_test/build-coverage/
+implementation/unit_test/coverage/
