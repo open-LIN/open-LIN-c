@@ -62,6 +62,19 @@ extern t_open_lin_error get_and_clear_sim_error();
 
 }
 
+/* Sends break + sync. With OPEN_LIN_HW_BREAK_IS_SYNCH_BYTE the hardware reports
+ * break and sync byte as one event, so no separate sync byte reaches the slave. */
+static void send_break_and_sync(void)
+{
+	sim_break = true;
+	open_lin_slave_rx_header(0);
+#ifndef OPEN_LIN_HW_BREAK_IS_SYNCH_BYTE
+	sim_break = false;
+	open_lin_slave_rx_header(0x55);
+#endif
+	sim_break = false;
+}
+
 TEST_CASE("slave break detection", "[open_lin_slave]" ) {
 	open_lin_net_init(slot_array,lenght_of_slot_array);
 	open_lin_slave_reset();
@@ -84,11 +97,14 @@ TEST_CASE("slave break detection", "[open_lin_slave]" ) {
 		CHECK(get_and_clear_sim_error() == OPEN_LIN_SLAVE_ERROR_INVALID_BREAK);
 //	}
 
+#ifndef OPEN_LIN_HW_BREAK_IS_SYNCH_BYTE
 //	SECTION( "sync no err" ){
 		sim_break = false;
 		open_lin_slave_rx_header(0x55);
 		CHECK(get_and_clear_sim_error() == OPEN_LIN_NO_ERROR);
 //	}
+#endif
+	open_lin_slave_reset();
 }
 
 TEST_CASE("reset test", "[open_lin_slave]" ) {
@@ -133,9 +149,7 @@ l_bool open_lin_hw_tx_data(l_u8* data, l_u8 len){
 
 TEST_CASE("frame reception, tx header", "[open_lin_slave]" ) {
 	open_lin_slave_reset();
-	sim_break = true;
-	open_lin_slave_rx_header(0);
-	open_lin_slave_rx_header(0x55);
+	send_break_and_sync();
 	open_lin_slave_rx_header(0xC1);
 	CHECK(tx_invalid == false);
 	CHECK(tx_done == true);
@@ -143,9 +157,7 @@ TEST_CASE("frame reception, tx header", "[open_lin_slave]" ) {
 
 TEST_CASE("frame reception, rx header invalid parity", "[open_lin_slave]" ) {
 	open_lin_slave_init();
-	sim_break = true;
-	open_lin_slave_rx_header(0);
-	open_lin_slave_rx_header(0x55);
+	send_break_and_sync();
 	open_lin_slave_rx_header(0x93); // 0x01
 
 	CHECK (get_and_clear_sim_error() == OPEN_LIN_SLAVE_ERROR_PID_PARITY);
@@ -153,9 +165,7 @@ TEST_CASE("frame reception, rx header invalid parity", "[open_lin_slave]" ) {
 
 TEST_CASE("frame reception, rx header invalid checksum", "[open_lin_slave]" ) {
 	open_lin_slave_reset();
-	sim_break = true;
-	open_lin_slave_rx_header(0);
-	open_lin_slave_rx_header(0x55);
+	send_break_and_sync();
 	open_lin_slave_rx_header(0x92); // 0x01
 
 	open_lin_slave_rx_header(0x00);
@@ -169,9 +179,7 @@ TEST_CASE("frame reception, rx header invalid checksum", "[open_lin_slave]" ) {
 
 TEST_CASE("diagnostic frame reception, rx header valid checksum", "[open_lin_slave]" ) {
 	open_lin_slave_reset();
-	sim_break = true;
-	open_lin_slave_rx_header(0);
-	open_lin_slave_rx_header(0x55);
+	send_break_and_sync();
 	open_lin_slave_rx_header(OPEN_LIN_DIAG_REQUEST);
 
 	open_lin_slave_rx_header(0x01);
@@ -187,9 +195,7 @@ TEST_CASE("diagnostic frame reception, rx header valid checksum", "[open_lin_sla
 TEST_CASE("frame reception, rx header valid checksum", "[open_lin_slave]" )
 {
 	open_lin_slave_reset();
-	sim_break = true;
-	open_lin_slave_rx_header(0);
-	open_lin_slave_rx_header(0x55);
+	send_break_and_sync();
 	open_lin_slave_rx_header(0x92); // 0x01
 
 	open_lin_slave_rx_header(0x00);
@@ -218,9 +224,7 @@ TEST_CASE("dynamic id test", "[open_lin_slave]" )
 	CHECK (get_and_clear_sim_error() == OPEN_LIN_NO_ERROR);
 
 	open_lin_slave_reset();
-	sim_break = true;
-	open_lin_slave_rx_header(0);
-	open_lin_slave_rx_header(0x55);
+	send_break_and_sync();
 	open_lin_slave_rx_header(0xe2); // 0x22
 
 	open_lin_slave_rx_header(0x00);

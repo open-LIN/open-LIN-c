@@ -91,4 +91,52 @@ TEST_CASE("init and work with multiple items table, valid checksum rx", "[open_l
 	CHECK(last_rx_slot->data_ptr[0] == 0x05);
 }
 
+extern "C"{
+#include "../../open_lin_data_layer.h"
+}
 
+TEST_CASE("master transmit frame bytes on the bus", "[open_lin_master]" ){
+	get_last_tx_index();
+	get_and_clear_sim_error();
+
+	open_lin_master_dl_init((t_master_frame_table_item *)master_frame_table2,table_size2);
+	open_lin_master_dl_handler(11);
+	REQUIRE(get_last_tx_index() == 6);
+	uint8_t *tx = get_last_tx();
+	CHECK(tx[0] == 0x00);                                   /* break */
+	CHECK(tx[1] == OPEN_LIN_SYNCH_BYTE);                    /* sync */
+	CHECK(tx[2] == open_lin_data_layer_parity(0x02));       /* protected ID */
+	CHECK(tx[3] == 0xAA);
+	CHECK(tx[4] == 0xBB);
+	CHECK(tx[5] == open_lin_data_layer_checksum(0x02, 2, master_data_buffer_tx_1));
+	CHECK(get_and_clear_sim_error() == OPEN_LIN_NO_ERROR);
+}
+
+TEST_CASE("master schedule wraps around to the first frame", "[open_lin_master]" ){
+	extern open_lin_frame_slot_t* last_rx_slot;
+	get_last_tx_index();
+	get_and_clear_sim_error();
+
+	open_lin_master_dl_init((t_master_frame_table_item *)master_frame_table2,table_size2);
+	open_lin_master_dl_handler(11);                         /* frame 0x02 sent */
+	CHECK(get_last_tx()[2] == open_lin_data_layer_parity(0x02));
+	get_last_tx_index();
+	open_lin_master_dl_handler(21);                         /* header 0x03 */
+	CHECK(get_last_tx()[2] == open_lin_data_layer_parity(0x03));
+	get_last_tx_index();
+	l_u8 resp[1] = {0x42};
+	open_lin_master_dl_rx(resp[0]);
+	open_lin_master_dl_rx(open_lin_data_layer_checksum(0x03, 1, resp));
+	CHECK(get_and_clear_sim_error() == OPEN_LIN_NO_ERROR);
+	CHECK(last_rx_slot->data_ptr[0] == 0x42);
+	open_lin_master_dl_handler(11);                         /* back to frame 0x02 */
+	CHECK(get_last_tx_index() == 6);
+	CHECK(get_last_tx()[2] == open_lin_data_layer_parity(0x02));
+}
+
+TEST_CASE("master with empty table sends nothing", "[open_lin_master]" ){
+	get_last_tx_index();
+	open_lin_master_dl_init((t_master_frame_table_item *)master_frame_table2, 0u);
+	open_lin_master_dl_handler(100);
+	CHECK(get_last_tx_index() == 0);
+}
