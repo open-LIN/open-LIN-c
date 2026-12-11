@@ -1,0 +1,32 @@
+name: coverage
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  coverage:
+    name: test coverage (min. 90% lines, 80% branches)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install gcovr
+        run: pipx install gcovr && gcovr --version
+
+      # Runs the unit tests with coverage and fails below the minimum set in
+      # implementation/unit_test/Makefile (GCOVR_ARGS).
+      - name: Unit tests with coverage
+        run: make -C implementation/unit_test coverage
+
+      - name: Coverage summary
+        if: always()
+        run: cat implementation/unit_test/coverage/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: implementation/unit_test/coverage/

@@ -1,5 +1,7 @@
 # OPEN-LIN
 
+[![tests](https://github.com/open-LIN/open-LIN-c/actions/workflows/tests.yml/badge.svg)](https://github.com/open-LIN/open-LIN-c/actions/workflows/tests.yml) [![MISRA C:2012 check](https://github.com/open-LIN/open-LIN-c/actions/workflows/misra.yml/badge.svg)](https://github.com/open-LIN/open-LIN-c/actions/workflows/misra.yml) [![coverage](https://github.com/open-LIN/open-LIN-c/actions/workflows/coverage.yml/badge.svg)](https://github.com/open-LIN/open-LIN-c/actions/workflows/coverage.yml)
+
 OPEN-LIN is Local interconnect network implementation in c for embedded systems.
 
 Implementation is done according to LIN-Spec_2.2_Rev_A.
@@ -13,8 +15,8 @@ What is done:
 Features:
 
 - Plain C
-- MISRA C complaint
-- Unit tests, run on every pull request: `make -C implementation/unit_test` (`SANITIZE=1` adds AddressSanitizer and UBSan)
+- MISRA C:2012 checked on every pull request (cppcheck MISRA addon, deviations in [MISRA.md](MISRA.md))
+- Unit tests, run on every pull request: `make -C implementation/unit_test` (`SANITIZE=1` adds AddressSanitizer and UBSan, `make -C implementation/unit_test coverage` gives a coverage report)
 - For Example implementation for ST32 MCU see [LIN USB Converter project](https://github.com/uCAN-LIN/LinUSBConverter)
 
 ## ToDo:
