@@ -7,9 +7,9 @@ misra-c2012-2.4:open_lin_transport_layer.h
 misra-c2012-2.5:open_lin_types.h
 misra-c2012-2.5:open_lin_master_data_layer.h
 
-# Rule 8.7: public API functions, called by applications, not inside the library
-misra-c2012-8.7:open_lin_master_data_layer.c
-misra-c2012-8.7:open_lin_network_layer.c
+# Rule 8.7: the library is an API, its functions are called by applications, not inside the library.
+# Library-wide: newer cppcheck versions report 8.7 for the whole program, without a file.
+misra-c2012-8.7
 
 # Rule 8.11: the ID translation table is defined by the application, its size is the slot table length
 misra-c2012-8.11:open_lin_network_layer.c
