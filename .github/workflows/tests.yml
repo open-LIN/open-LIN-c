@@ -7,12 +7,13 @@ on:
 
 jobs:
   unit-tests:
-    name: unit tests (${{ matrix.config }})
+    name: unit tests (${{ matrix.config }}${{ matrix.sanitize == 1 && ', sanitizers' || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         config: [default, separate-sync-byte]
+        sanitize: [0, 1]
     steps:
       - uses: actions/checkout@v4
 
@@ -25,8 +26,9 @@ jobs:
           sed -i 's@^\(\s*\)#define OPEN_LIN_DYNAMIC_IDS@\1// #define OPEN_LIN_DYNAMIC_IDS@' open_lin_cfg.h
           grep -n define open_lin_cfg.h
 
+      # sanitize=1: AddressSanitizer + UndefinedBehaviorSanitizer, any finding fails the job
       - name: Build and run unit tests
-        run: make -C implementation/unit_test
+        run: make -C implementation/unit_test SANITIZE=${{ matrix.sanitize }}
 
   arm-build:
     name: library builds for Cortex-M0 without warnings

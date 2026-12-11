@@ -5,7 +5,7 @@ OPEN-LIN is Local interconnect network implementation in c for embedded systems.
 Implementation is done according to LIN-Spec_2.2_Rev_A.
 What is done:
 
-- Parity and checksum calculation
+- Parity and checksum calculation (enhanced, classic or auto: `open_lin_data_layer_set_checksum_mode()`)
 - Slave task functionality 
 - Master task functionality
 - Schedule tables for Master and Slaves
@@ -14,8 +14,8 @@ Features:
 
 - Plain C
 - MISRA C complaint
-- Unit tests and coverage report available
-- For Example implementation for ST32 MCU see [LIN USB Converter project](https://github.com/uCANLUC/LinUSBConverter)
+- Unit tests, run on every pull request: `make -C implementation/unit_test` (`SANITIZE=1` adds AddressSanitizer and UBSan)
+- For Example implementation for ST32 MCU see [LIN USB Converter project](https://github.com/uCAN-LIN/LinUSBConverter)
 
 ## ToDo:
 
