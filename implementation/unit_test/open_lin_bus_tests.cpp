@@ -90,6 +90,63 @@ TEST_CASE("bus: master frames of every length reach the slave in every checksum 
 	open_lin_net_init(slot_array, 3u);
 }
 
+TEST_CASE("bus: slave responses of every length reach the master in every checksum mode", "[open_lin_bus]")
+{
+	extern l_u8 slave_tx_log[64];
+	extern l_u8 slave_tx_count;
+	extern l_bool tx_invalid;
+	const l_u8 modes[3] = {OPEN_LIN_CHECKSUM_ENHANCED, OPEN_LIN_CHECKSUM_CLASSIC, OPEN_LIN_CHECKSUM_AUTO};
+	/* 0x12 and 0x01 are normal frames, 0x3C uses the classic checksum */
+	const l_u8 ids[3] = {0x12, 0x01, OPEN_LIN_DIAG_REQUEST};
+	static l_u8 slave_data[8];
+	static l_u8 master_data[8];
+
+	for (int m = 0; m < 3; m++)
+	for (int k = 0; k < 3; k++)
+	for (l_u8 len = 1; len <= 8; len++)
+	{
+		const l_u8 id = ids[k];
+		INFO("mode " << m << " id " << (int)id << " len " << (int)len);
+		open_lin_data_layer_set_checksum_mode(modes[m]);
+		for (l_u8 i = 0; i < len; i++) slave_data[i] = (l_u8)(0x30 + 11 * i + len + m);
+		memset(master_data, 0, sizeof(master_data));
+
+		/* slave table in the order of the dynamic ID translation table, the frame under test transmits */
+		open_lin_frame_slot_t slave_slots[3] = {
+			{0x12, OPEN_LIN_FRAME_TYPE_RECEIVE, 8, unused_buf},
+			{0x01, OPEN_LIN_FRAME_TYPE_RECEIVE, 8, unused_buf},
+			{OPEN_LIN_DIAG_REQUEST, OPEN_LIN_FRAME_TYPE_RECEIVE, 8, unused_buf}
+		};
+		slave_slots[k].frame_type = OPEN_LIN_FRAME_TYPE_TRANSMIT;
+		slave_slots[k].data_length = len;
+		slave_slots[k].data_ptr = slave_data;
+		t_master_frame_table_item master_table[1] = {{1, 50, {id, OPEN_LIN_FRAME_TYPE_RECEIVE, len, master_data}}};
+
+		open_lin_net_init(slave_slots, 3u);
+		open_lin_slave_reset();
+		open_lin_master_dl_init(master_table, 1u);
+		get_last_tx_index();
+		get_and_clear_sim_error();
+		last_rx_slot = 0;
+		slave_tx_count = 0;
+
+		open_lin_master_dl_handler(2);                 /* master sends the header */
+		const unsigned n = get_last_tx_index();
+		REQUIRE(n == 3u);
+		bus_master_to_slave(get_last_tx(), n);         /* slave answers */
+		CHECK(slave_tx_count == len + 1u);              /* data + checksum */
+		for (l_u8 i = 0; i < slave_tx_count; i++) open_lin_master_dl_rx(slave_tx_log[i]);
+
+		CHECK(get_and_clear_sim_error() == OPEN_LIN_NO_ERROR);
+		CHECK(memcmp(master_data, slave_data, len) == 0);
+		CHECK(last_rx_slot == &master_table[0].slot);
+	}
+	open_lin_data_layer_set_checksum_mode(OPEN_LIN_CHECKSUM_ENHANCED);
+	open_lin_net_init(slot_array, 3u);
+	open_lin_slave_reset();
+	tx_invalid = false;      /* the test_run.cpp TX check only knows frame 0x01 with dataBuffer2 */
+}
+
 TEST_CASE("bus: random bytes never write outside the frame buffers", "[open_lin_bus][robustness]")
 {
 	/* guard bytes around every buffer the stack writes into */
