@@ -20,6 +20,7 @@ t_open_lin_error get_and_clear_sim_error()
 
 void open_lin_set_rx_enabled(l_bool v)
 {
+	(void)v;
 
 }
 
@@ -53,9 +54,11 @@ uint8_t get_last_tx_index()
 }
 
 l_bool open_lin_hw_tx_break(void){
-	lasttx[tx_index] = 0;
 	if (tx_index < sizeof(lasttx))
+	{
+		lasttx[tx_index] = 0;
 		tx_index ++;
+	}
 	return true;
 }
 
@@ -66,9 +69,11 @@ void open_lin_frame_set_auto_baud(void)
 
 l_bool open_lin_hw_tx_byte(l_u8 byte)
 {
-	lasttx[tx_index] = byte;
 	if (tx_index < sizeof(lasttx))
+	{
+		lasttx[tx_index] = byte;
 		tx_index ++;
+	}
 	return true;
 }
 
@@ -82,6 +87,15 @@ void open_lin_master_dl_rx_callback(open_lin_frame_slot_t* slot)
 	last_rx_slot  = slot;
 }
 
+/* last frame the slave delivered to the network layer */
+open_lin_frame_slot_t* last_net_rx_slot = 0;
 void open_lin_on_rx_frame(open_lin_frame_slot_t *slot){
+	last_net_rx_slot = slot;
+}
 
+/* called by the transport layer after a diagnostic service was handled */
+l_u8 sid_callback_count = 0;
+void open_lin_sid_callback(open_lin_frame_slot_t* slot){
+	(void)slot;
+	sid_callback_count++;
 }

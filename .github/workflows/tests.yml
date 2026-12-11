@@ -1,0 +1,43 @@
+name: tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  unit-tests:
+    name: unit tests (${{ matrix.config }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [default, separate-sync-byte]
+    steps:
+      - uses: actions/checkout@v4
+
+      # open_lin_cfg.h is the default configuration (break and sync byte reported
+      # as one event, dynamic IDs on). The second run checks the other setting.
+      - name: Select configuration
+        if: matrix.config == 'separate-sync-byte'
+        run: |
+          sed -i 's@^\(\s*\)#define OPEN_LIN_HW_BREAK_IS_SYNCH_BYTE@\1// #define OPEN_LIN_HW_BREAK_IS_SYNCH_BYTE@' open_lin_cfg.h
+          sed -i 's@^\(\s*\)#define OPEN_LIN_DYNAMIC_IDS@\1// #define OPEN_LIN_DYNAMIC_IDS@' open_lin_cfg.h
+          grep -n define open_lin_cfg.h
+
+      - name: Build and run unit tests
+        run: make -C implementation/unit_test
+
+  arm-build:
+    name: library builds for Cortex-M0 without warnings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install arm-none-eabi-gcc
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
+      - name: Compile library
+        run: |
+          for f in open_lin_*.c; do
+            arm-none-eabi-gcc -mcpu=cortex-m0 -mthumb -std=c99 -Os -Wall -Wextra -Wcast-align -Werror -I. -c "$f" -o "/tmp/${f%.c}.o"
+          done
+          arm-none-eabi-size /tmp/open_lin_*.o
